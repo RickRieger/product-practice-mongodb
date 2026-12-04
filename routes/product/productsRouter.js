@@ -1,74 +1,76 @@
-var express = require("express");
-var router = express.Router();
-//bring in the User controller
-var productController = require("./controller/productController");
-/* GET users listing. */
-router.get("/", function (req, res, next) {
-  res.json({
-    test: true,
-    message: "holy shit batman!"
-  });
-});
-router.get("/get-all-products", function (req, res) {
-  productController.getAllProducts(function (err, payload) {
-    console.log('it works in router');
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: payload });
-    }
-  });
-});
+// Routes under /api/products. The router handles the request and response;
+// the controller talks to the database.
+const express = require("express");
+const router = express.Router();
 
-router.get("/get-product-by-id/:id", function (req, res) {
-  console.log(req.params.id)
-  productController.getProductByID(
-    req.params.id,
-    function (err, payload) {
-      console.log('it works in router');
-      if (err) {
-        res.status(500).json({ message: "Error-dude", error: err });
-      } else {
-        res.json({ message: "success", data: payload });
-      }
-    }
-  );
+const productController = require("./controller/productController");
+const handleError = require("../handleError");
+
+const ROUTES = [
+  "GET /api/products/get-all-products",
+  "GET /api/products/get-product-by-id/:id",
+  "POST /api/products/create-product",
+  "PUT /api/products/update-product-by-id/:id",
+  "DELETE /api/products/delete-product-by-id/:id",
+];
+
+// Answers with the product, or 404 when no product has that id
+// (Mongoose returns null for that, which isn't an error)
+function sendProduct(res, product) {
+  if (!product) {
+    return res.status(404).json({ message: "No product with that id" });
+  }
+  res.json({ message: "success", data: product });
+}
+
+// GET /api/products : the routes in this router
+router.get("/", function (req, res) {
+  res.json({ routes: ROUTES });
 });
 
-router.post("/create-product", function (req, res) {
-  productController.createProduct(req.body, function (err, payload) {
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: payload });
-    }
-  });
+router.get("/get-all-products", async function (req, res) {
+  try {
+    const payload = await productController.getAllProducts();
+    res.json({ message: "success", data: payload });
+  } catch (err) {
+    handleError(res, err);
+  }
 });
 
-router.put("/update-product-by-id/:id", function (req, res) {
-  productController.updateProductByID(
-    req.params.id,
-    req.body,
-    function (err, updatedPayload) {
-      if (err) {
-        res.status(500).json({ message: "Error-dude", error: err });
-      } else {
-        res.json({ message: "success", data: updatedPayload });
-      }
-    }
-  );
+router.get("/get-product-by-id/:id", async function (req, res) {
+  try {
+    sendProduct(res, await productController.getProductByID(req.params.id));
+  } catch (err) {
+    handleError(res, err);
+  }
 });
 
-router.delete("/delete-product-by-id/:id", function (req, res) {
-  productController.deleteProductByID(req.params.id, function (err, deletedPayload) {
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: deletedPayload });
-    }
-  });
+router.post("/create-product", async function (req, res) {
+  try {
+    const payload = await productController.createProduct(req.body);
+    res.json({ message: "success", data: payload });
+  } catch (err) {
+    handleError(res, err);
+  }
 });
 
+router.put("/update-product-by-id/:id", async function (req, res) {
+  if (req.body.productName === undefined) {
+    return res.status(400).json({ message: "Please send a productName" });
+  }
+  try {
+    sendProduct(res, await productController.updateProductByID(req.params.id, req.body));
+  } catch (err) {
+    handleError(res, err);
+  }
+});
 
+router.delete("/delete-product-by-id/:id", async function (req, res) {
+  try {
+    sendProduct(res, await productController.deleteProductByID(req.params.id));
+  } catch (err) {
+    handleError(res, err);
+  }
+});
 
 module.exports = router;
