@@ -1,8 +1,12 @@
+const express = require("express");
+const router = express.Router();
 
-var express = require("express");
-var router = express.Router();
-/* GET home page. */
-router.get("/", function (req, res, next) {
-  res.json({ index: "index path" });
+// GET / : where to find the routes
+router.get("/", function (req, res) {
+  res.json({
+    message: "Product and user API",
+    routes: { products: "GET /api/products", users: "GET /users" },
+  });
 });
+
 module.exports = router;
