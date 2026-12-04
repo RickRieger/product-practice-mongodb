@@ -44,7 +44,7 @@ async function updateUserByID(req, res) {
 async function deleteUserByID(req, res) {
   const id = req.params.id;
   try {
-    let deletedUser = await User.findByIdAndRemove({ _id: id });
+    let deletedUser = await User.findByIdAndDelete(id);
     res.json({ message: "success", data: deletedUser });
   } catch (e) {
     res.status(500).json({ message: "failure", error: e.message });
@@ -55,4 +55,4 @@ module.exports = {
   createUser,
   updateUserByID,
   deleteUserByID,
-};clearImmediate
+};

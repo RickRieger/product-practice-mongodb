@@ -3,19 +3,8 @@ const express = require('express');
 const logger = require('morgan');
 
 
-const mongoose = require("mongoose");
-
-mongoose
-  .connect("mongodb://localhost:27017/express-mongodb-intro", {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => {
-    console.log(`MONGODB CONNECTED`);
-  })
-  .catch(function (e) {
-    console.log(e);
-  });
+// The MongoDB connection is made in bin/www (npm start), not here, so
+// the tests can load the app and connect to their own test database.
 
 const indexRouter = require('./routes/indexRouter');
 const usersRouter = require('./routes/users/usersRouter');

@@ -1,74 +1,57 @@
-var express = require("express");
-var router = express.Router();
-//bring in the User controller
-var productController = require("./controller/productController");
-/* GET users listing. */
-router.get("/", function (req, res, next) {
-  res.json({
-    test: true,
-    message: "holy shit batman!"
-  });
-});
-router.get("/get-all-products", function (req, res) {
-  productController.getAllProducts(function (err, payload) {
-    console.log('it works in router');
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: payload });
-    }
-  });
+// Routes under /api/products. The router handles the request and response;
+// the controller talks to the database.
+const express = require("express");
+const router = express.Router();
+
+const productController = require("./controller/productController");
+
+router.get("/", function (req, res) {
+  res.json({ test: true });
 });
 
-router.get("/get-product-by-id/:id", function (req, res) {
-  console.log(req.params.id)
-  productController.getProductByID(
-    req.params.id,
-    function (err, payload) {
-      console.log('it works in router');
-      if (err) {
-        res.status(500).json({ message: "Error-dude", error: err });
-      } else {
-        res.json({ message: "success", data: payload });
-      }
-    }
-  );
+router.get("/get-all-products", async function (req, res) {
+  try {
+    const payload = await productController.getAllProducts();
+    res.json({ message: "success", data: payload });
+  } catch (err) {
+    res.status(500).json({ message: "Error", error: err });
+  }
 });
 
-router.post("/create-product", function (req, res) {
-  productController.createProduct(req.body, function (err, payload) {
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: payload });
-    }
-  });
+router.get("/get-product-by-id/:id", async function (req, res) {
+  try {
+    const payload = await productController.getProductByID(req.params.id);
+    res.json({ message: "success", data: payload });
+  } catch (err) {
+    res.status(500).json({ message: "Error", error: err });
+  }
 });
 
-router.put("/update-product-by-id/:id", function (req, res) {
-  productController.updateProductByID(
-    req.params.id,
-    req.body,
-    function (err, updatedPayload) {
-      if (err) {
-        res.status(500).json({ message: "Error-dude", error: err });
-      } else {
-        res.json({ message: "success", data: updatedPayload });
-      }
-    }
-  );
+router.post("/create-product", async function (req, res) {
+  try {
+    const payload = await productController.createProduct(req.body);
+    res.json({ message: "success", data: payload });
+  } catch (err) {
+    res.status(500).json({ message: "Error", error: err });
+  }
 });
 
-router.delete("/delete-product-by-id/:id", function (req, res) {
-  productController.deleteProductByID(req.params.id, function (err, deletedPayload) {
-    if (err) {
-      res.status(500).json({ message: "Error", error: err });
-    } else {
-      res.json({ message: "success", data: deletedPayload });
-    }
-  });
+router.put("/update-product-by-id/:id", async function (req, res) {
+  try {
+    const updatedPayload = await productController.updateProductByID(req.params.id, req.body);
+    res.json({ message: "success", data: updatedPayload });
+  } catch (err) {
+    res.status(500).json({ message: "Error", error: err });
+  }
 });
 
-
+router.delete("/delete-product-by-id/:id", async function (req, res) {
+  try {
+    const deletedPayload = await productController.deleteProductByID(req.params.id);
+    res.json({ message: "success", data: deletedPayload });
+  } catch (err) {
+    res.status(500).json({ message: "Error", error: err });
+  }
+});
 
 module.exports = router;
