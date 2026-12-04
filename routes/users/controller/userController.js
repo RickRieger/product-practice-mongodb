@@ -1,55 +1,96 @@
-//User is coming from mongoDB Schema
-//in human term - a template to create a user
+// The user controller: each function handles a request and sends the
+// response, talking to the database through the User model.
 const User = require("../model/User");
-//hashing password library
+// hashing password library
 const bcrypt = require("bcryptjs");
-//exporting an object with key and value
+const handleError = require("../../handleError");
+
+// The fields a client may set
+const FIELDS = ["firstName", "lastName", "email", "username", "password"];
+
+function isBlank(value) {
+  return typeof value !== "string" || value.trim() === "";
+}
+
+// Returns a hash of the password, made with a random salt
+async function hashPassword(password) {
+  const createdSalt = await bcrypt.genSalt(10);
+  return bcrypt.hash(password, createdSalt);
+}
+
+// Answers with the user, or 404 when no user has that id
+function sendUser(res, user) {
+  if (!user) {
+    return res.status(404).json({ message: "No user with that id" });
+  }
+  res.json({ message: "success", data: user });
+}
+
 async function getAllUsers(req, res) {
   try {
-    let foundAllUsers = await User.find({});
+    const foundAllUsers = await User.find({});
     res.json({ message: "success", data: foundAllUsers });
   } catch (e) {
-    res.status(500).json({ message: "failure", error: e.message });
+    handleError(res, e);
   }
 }
+
 async function createUser(req, res) {
   const { password, firstName, lastName, email, username } = req.body;
+  if (isBlank(password)) {
+    return res.status(400).json({ message: "Please send a password" });
+  }
   try {
-    let createdSalt = await bcrypt.genSalt(10);
-    let hashedPassword = await bcrypt.hash(password, createdSalt);
-    let newUser = new User({
+    const newUser = new User({
       firstName,
       lastName,
       email,
       username,
-      password: hashedPassword,
+      password: await hashPassword(password),
     });
-    let savedUser = await newUser.save();
+    const savedUser = await newUser.save();
     res.json({ message: "success", data: savedUser });
   } catch (e) {
-    res.status(500).json({ message: "failure", error: e.message });
+    handleError(res, e);
   }
 }
+
 async function updateUserByID(req, res) {
-  const id = req.params.id;
+  // only the known fields, so a client can't change _id or add others
+  const changes = {};
+  for (const field of FIELDS) {
+    if (req.body[field] !== undefined) {
+      changes[field] = req.body[field];
+    }
+  }
+  if (Object.keys(changes).length === 0) {
+    return res.status(400).json({ message: `Please send at least one of: ${FIELDS.join(", ")}` });
+  }
   try {
-    let updatedUser = await User.findByIdAndUpdate({ _id: id }, req.body, {
+    if (changes.password !== undefined) {
+      if (isBlank(changes.password)) {
+        return res.status(400).json({ message: "Please send a password" });
+      }
+      changes.password = await hashPassword(changes.password);
+    }
+    const updatedUser = await User.findByIdAndUpdate(req.params.id, changes, {
       new: true,
+      runValidators: true,
     });
-    res.json({ message: "success", data: updatedUser });
+    sendUser(res, updatedUser);
   } catch (e) {
-    res.status(500).json({ message: "failure", error: e.message });
+    handleError(res, e);
   }
 }
+
 async function deleteUserByID(req, res) {
-  const id = req.params.id;
   try {
-    let deletedUser = await User.findByIdAndDelete(id);
-    res.json({ message: "success", data: deletedUser });
+    sendUser(res, await User.findByIdAndDelete(req.params.id));
   } catch (e) {
-    res.status(500).json({ message: "failure", error: e.message });
+    handleError(res, e);
   }
 }
+
 module.exports = {
   getAllUsers,
   createUser,
